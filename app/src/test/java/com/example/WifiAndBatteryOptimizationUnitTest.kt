@@ -46,7 +46,8 @@ class WifiAndBatteryOptimizationUnitTest {
         "/timetable_changes.csv",
         "/course_changes.csv",
         "/exam_schedule.csv",
-        "/special_schedule.csv"
+        "/special_schedule.csv",
+        "/winter_class_schedule.csv"
     )
 
     @Before
@@ -88,7 +89,8 @@ class WifiAndBatteryOptimizationUnitTest {
         examScheduleUrl = "$baseUrl/exam_schedule.csv",
         subjectMappingUrl = "$baseUrl/subject_mapping.csv",
         specialScheduleUrl = "$baseUrl/special_schedule.csv",
-        secondTermClassUrl = "$baseUrl/second_term_class.csv"
+        secondTermClassUrl = "$baseUrl/second_term_class.csv",
+        winterClassScheduleUrl = "$baseUrl/winter_class_schedule.csv"
     )
 
     private fun resetHitCounts() {
@@ -132,7 +134,8 @@ class WifiAndBatteryOptimizationUnitTest {
             "/timetable_changes.csv",
             "/course_changes.csv",
             "/exam_schedule.csv",
-            "/special_schedule.csv"
+            "/special_schedule.csv",
+            "/winter_class_schedule.csv"
         )
 
         for (p in wifiOnlyPaths) {

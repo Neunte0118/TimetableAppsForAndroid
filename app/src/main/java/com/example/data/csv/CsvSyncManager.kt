@@ -68,6 +68,7 @@ class CsvSyncManager(private val context: Context) {
         const val KEY_TS_COURSE_CHANGES = "sync_ts_course_changes"
         const val KEY_TS_EXAM_SCHEDULE = "sync_ts_exam_schedule"
         const val KEY_TS_SPECIAL_SCHEDULE = "sync_ts_special_schedule"
+        const val KEY_TS_WINTER_CLASS_SCHEDULE = "sync_ts_winter_class_schedule"
 
         val SATURDAY_LECTURE_ORIGINS = listOf("土曜講習①", "土曜講習②", "土曜講習③", "土曜講習④")
     }
@@ -114,6 +115,8 @@ class CsvSyncManager(private val context: Context) {
         private set
     var secondTermClassSchedule: List<BasicClassScheduleRow> = emptyList()
         private set
+    var winterClassSchedule: List<WinterClassScheduleRow> = emptyList()
+        private set
     private var sourceToTargetMap: Map<String, String> = emptyMap()
     private var targetToSourcesMap: Map<String, Set<String>> = emptyMap()
 
@@ -126,6 +129,7 @@ class CsvSyncManager(private val context: Context) {
     private var eventsByDate: Map<Pair<Int, Int>, List<EventRow>> = emptyMap()
     private var additionalEventsByDate: Map<Pair<Int, Int>, List<AdditionalEventRow>> = emptyMap()
     private var holidaysByDate: Map<Pair<Int, Int>, HolidayRow> = emptyMap()
+    private var winterSchedulesByDate: Map<Pair<Int, Int>, List<WinterClassScheduleRow>> = emptyMap()
     private var distinctElectiveOrigins: List<String> = emptyList()
 
 
@@ -139,6 +143,7 @@ class CsvSyncManager(private val context: Context) {
         eventsByDate = events.groupBy { it.month to it.day }
         additionalEventsByDate = additionalEvents.groupBy { it.month to it.day }
         holidaysByDate = holidays.associateBy { it.month to it.day }
+        winterSchedulesByDate = winterClassSchedule.groupBy { it.month to it.day }
         val baseOrigins = electives.map { it.origin.trim() }.filter { it.isNotBlank() }
         distinctElectiveOrigins = (baseOrigins + SATURDAY_LECTURE_ORIGINS + "土曜講習").distinct()
     }
@@ -213,6 +218,16 @@ class CsvSyncManager(private val context: Context) {
             savedSecondTerm
         }
 
+        val savedWinterClass = prefs.getString("url_winter_class_schedule", null)
+        val effectiveWinterClass = if (savedWinterClass.isNullOrBlank()) {
+            prefs.edit()
+                .putString("url_winter_class_schedule", defaultConfig.winterClassScheduleUrl)
+                .apply()
+            defaultConfig.winterClassScheduleUrl
+        } else {
+            CsvUrlsConfig.normalizeCsvUrl(savedWinterClass)
+        }
+
         val savedAdditionalEvents = prefs.getString("url_additional_events", null)
         val effectiveAdditionalEvents = if (savedAdditionalEvents.isNullOrBlank()) {
             prefs.edit()
@@ -261,6 +276,7 @@ class CsvSyncManager(private val context: Context) {
             subjectMappingUrl = effectiveSubjectMapping,
             specialScheduleUrl = effectiveSpecial,
             secondTermClassUrl = effectiveSecondTerm,
+            winterClassScheduleUrl = effectiveWinterClass,
             reportUrl = prefs.getString("url_report", defaultConfig.reportUrl) ?: defaultConfig.reportUrl,
             timetableChangeUrl = prefs.getString("url_timetable_change", defaultConfig.timetableChangeUrl) ?: defaultConfig.timetableChangeUrl
         )
@@ -269,7 +285,11 @@ class CsvSyncManager(private val context: Context) {
     fun saveUrlsConfig(config: CsvUrlsConfig) {
         val oldUpdatesUrl = prefs.getString("url_updates", null)
         val normalizedAdditionalEventsUrl = CsvUrlsConfig.normalizeCsvUrl(config.additionalEventsUrl)
-        val updatedConfig = config.copy(additionalEventsUrl = normalizedAdditionalEventsUrl)
+        val normalizedWinterUrl = CsvUrlsConfig.normalizeCsvUrl(config.winterClassScheduleUrl)
+        val updatedConfig = config.copy(
+            additionalEventsUrl = normalizedAdditionalEventsUrl,
+            winterClassScheduleUrl = normalizedWinterUrl
+        )
         val edit = prefs.edit()
             .putString("url_common_schedule", updatedConfig.commonScheduleUrl.trim())
             .putString("url_basic_class", updatedConfig.basicClassUrl.trim())
@@ -284,6 +304,7 @@ class CsvSyncManager(private val context: Context) {
             .putString("url_subject_mapping", updatedConfig.subjectMappingUrl.trim())
             .putString("url_special_schedule", updatedConfig.specialScheduleUrl.trim())
             .putString("url_second_term_class", updatedConfig.secondTermClassUrl.trim())
+            .putString("url_winter_class_schedule", normalizedWinterUrl)
             .putString("url_report", updatedConfig.reportUrl.trim())
             .putString("url_timetable_change", updatedConfig.timetableChangeUrl.trim())
 
@@ -356,9 +377,11 @@ class CsvSyncManager(private val context: Context) {
         val subjectMappingCsv = prefs.getString("csv_cache_subject_mappings", null) ?: DefaultCsvData.SUBJECT_MAPPING_CSV
         val specialScheduleCsv = prefs.getString("csv_cache_special_schedule", null) ?: DefaultCsvData.SPECIAL_SCHEDULE_CSV
         val secondTermCsv = prefs.getString("csv_cache_second_term_class", null) ?: DefaultCsvData.SECOND_TERM_CLASS_CSV
+        val winterClassCsv = prefs.getString("csv_cache_winter_class_schedule", null) ?: DefaultCsvData.WINTER_CLASS_SCHEDULE_CSV
 
         basicClassSchedule = CsvParser.parseBasicClassSchedule(basicCsv)
         secondTermClassSchedule = if (secondTermCsv.isNotBlank()) CsvParser.parseBasicClassSchedule(secondTermCsv) else emptyList()
+        winterClassSchedule = if (winterClassCsv.isNotBlank()) CsvParser.parseWinterClassSchedule(winterClassCsv) else emptyList()
         commonSchedules = CsvParser.parseCommonSchedule(commonCsv)
         electives = CsvParser.parseElectives(electivesCsv)
         events = CsvParser.parseEvents(eventsCsv)
@@ -386,7 +409,8 @@ class CsvSyncManager(private val context: Context) {
             courseChangeCount = courseChanges.size,
             examCount = examSchedules.size,
             subjectMappingCount = subjectMappings.size,
-            specialScheduleCount = specialSchedules.size
+            specialScheduleCount = specialSchedules.size,
+            winterClassScheduleCount = winterClassSchedule.size
         )
     }
 
@@ -437,6 +461,7 @@ class CsvSyncManager(private val context: Context) {
             .remove("csv_cache_subject_mappings")
             .remove("csv_cache_special_schedule")
             .remove("csv_cache_second_term_class")
+            .remove("csv_cache_winter_class_schedule")
             .remove(KEY_TS_HOLIDAYS)
             .remove(KEY_TS_BASIC_CLASS)
             .remove(KEY_TS_SECOND_TERM_CLASS)
@@ -450,6 +475,7 @@ class CsvSyncManager(private val context: Context) {
             .remove(KEY_TS_COURSE_CHANGES)
             .remove(KEY_TS_EXAM_SCHEDULE)
             .remove(KEY_TS_SPECIAL_SCHEDULE)
+            .remove(KEY_TS_WINTER_CLASS_SCHEDULE)
             .remove("last_sync_time")
             .remove("last_sync_message")
             .apply()
@@ -499,6 +525,7 @@ class CsvSyncManager(private val context: Context) {
             val fetchCourseChanges = canFetchMobileAllowedGroup && shouldFetchCsv("csv_cache_course_changes", KEY_TS_COURSE_CHANGES, INTERVAL_60_MINUTES_MILLIS, force)
             val fetchExam = canFetchMobileAllowedGroup && shouldFetchCsv("csv_cache_exam_schedule", KEY_TS_EXAM_SCHEDULE, INTERVAL_60_MINUTES_MILLIS, force)
             val fetchSpecial = canFetchMobileAllowedGroup && shouldFetchCsv("csv_cache_special_schedule", KEY_TS_SPECIAL_SCHEDULE, INTERVAL_60_MINUTES_MILLIS, force)
+            val fetchWinterClass = canFetchMobileAllowedGroup && shouldFetchCsv("csv_cache_winter_class_schedule", KEY_TS_WINTER_CLASS_SCHEDULE, INTERVAL_60_MINUTES_MILLIS, force)
 
             val skippedDueToWifi = !canFetchWifiOnlyGroup || !canFetchMobileAllowedGroup
 
@@ -554,6 +581,11 @@ class CsvSyncManager(private val context: Context) {
 
             val secondTermDeferred = if (fetchSecondTerm && config.secondTermClassUrl.isNotBlank()) {
                 async { fetchUrlContent(config.secondTermClassUrl) }
+            } else null
+
+            val winterClassUrlNormalized = CsvUrlsConfig.normalizeCsvUrl(config.winterClassScheduleUrl)
+            val winterClassDeferred = if (fetchWinterClass && winterClassUrlNormalized.isNotBlank()) {
+                async { fetchUrlContent(winterClassUrlNormalized) }
             } else null
 
             commonDeferred?.await()?.onSuccess { text ->
@@ -674,6 +706,15 @@ class CsvSyncManager(private val context: Context) {
                 secondTermClassSchedule = CsvParser.parseBasicClassSchedule(text)
                 updatedCount++
             }?.onFailure { errors.add("後期クラス別時間割: " + it.localizedMessage) }
+
+            winterClassDeferred?.await()?.onSuccess { text ->
+                prefs.edit()
+                    .putString("csv_cache_winter_class_schedule", text)
+                    .putLong(KEY_TS_WINTER_CLASS_SCHEDULE, now)
+                    .apply()
+                winterClassSchedule = CsvParser.parseWinterClassSchedule(text)
+                updatedCount++
+            }?.onFailure { errors.add("12/11〜1/29クラス別時間割: " + it.localizedMessage) }
         }
 
         if (updatedCount > 0) {
@@ -718,7 +759,8 @@ class CsvSyncManager(private val context: Context) {
             courseChangeCount = courseChanges.size,
             examCount = examSchedules.size,
             subjectMappingCount = subjectMappings.size,
-            specialScheduleCount = specialSchedules.size
+            specialScheduleCount = specialSchedules.size,
+            winterClassScheduleCount = winterClassSchedule.size
         )
 
         if (isSuccess) Result.success(message) else Result.failure(Exception(message))
@@ -991,13 +1033,20 @@ class CsvSyncManager(private val context: Context) {
         val resultMap = LinkedHashMap<String, MutableList<String>>()
         val rawId = classId.replace("組", "").trim()
 
-        // 1. Discover origin subjects used in basicClassSchedule for this class (both terms)
+        // 1. Discover origin subjects used in basicClassSchedule / winterClassSchedule for this class (both terms)
         val classBasicRows = (basicClassSchedule + secondTermClassSchedule).filter {
             val rowClass = it.classId.trim().replace("組", "")
             rowClass == rawId || rowClass == classId
         }
+        val classWinterRows = winterClassSchedule.filter {
+            val rowClass = it.classId.trim().replace("組", "")
+            rowClass == rawId || rowClass == classId
+        }
 
-        val periodsInClass = classBasicRows.flatMap { it.periods }.map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        val periodsInClass = (classBasicRows.flatMap { it.periods } + classWinterRows.flatMap { it.periods })
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .toSet()
 
         // 2. Collect all distinct origins from electives CSV
         val allCsvOrigins = electives.map { it.origin.trim() }.distinct().filter { it.isNotBlank() }
@@ -1269,17 +1318,44 @@ class CsvSyncManager(private val context: Context) {
             )
         }
 
+        // 0.7 Check 12/11〜1/29 クラス別3限時間割
+        val winterRowsForDate = winterSchedulesByDate[month to day]
+        val useWinterSchedule = (winterRowsForDate != null) || (isWinterSchedulePeriod(date) && winterClassSchedule.isNotEmpty())
+
         // 0.8 Check 特別時程時間割 (Special Schedule: date, period, subject, start_time, end_time)
-        val specialRows = specialSchedulesByDate[month to day]?.filter { it.period == period } ?: emptyList()
+        val specialRows = if (useWinterSchedule) emptyList() else (specialSchedulesByDate[month to day]?.filter { it.period == period } ?: emptyList())
         var specialRow = specialRows.firstOrNull()
         var specialStartTime = ""
         var specialEndTime = ""
 
-        // 1. Initial resolution from Special Schedule, Common Schedule or Default Pattern
+        // 1. Initial resolution from 12/11-1/29 Schedule, Special Schedule, Common Schedule or Default Pattern
         var currentSubject: String
         var currentOrigin: String
 
-        if (specialRow != null) {
+        if (useWinterSchedule) {
+            if (date.dayOfWeek == DayOfWeek.SUNDAY || isHoliday(date)) {
+                currentSubject = ""
+                currentOrigin = ""
+            } else if (period in 1..3) {
+                val winterRow = winterRowsForDate?.find {
+                    val wId = it.classId.replace("組", "").trim()
+                    wId == rawClassId || it.classId.trim() == classGroup.id.trim() || wId == classGroup.section.trim()
+                }
+                val rawCode = winterRow?.periods?.getOrNull(period - 1)?.trim() ?: ""
+                if (rawCode.isNotBlank()) {
+                    val (decodedSub, decodedOrig) = decodeSubjectCode(rawCode, classGroup.id, period, date)
+                    currentSubject = decodedSub
+                    currentOrigin = decodedOrig
+                } else {
+                    currentSubject = ""
+                    currentOrigin = ""
+                }
+            } else {
+                // 12/11〜1/29は3限までの時間割
+                currentSubject = ""
+                currentOrigin = ""
+            }
+        } else if (specialRow != null) {
             val (decodedSub, decodedOrig) = decodeSubjectCode(specialRow.subject, classGroup.id, period, date)
             currentSubject = decodedSub
             currentOrigin = decodedOrig
@@ -1358,7 +1434,7 @@ class CsvSyncManager(private val context: Context) {
             val hasSaturdayChange = specialRows.isNotEmpty() ||
                 matchingTimetableChanges.isNotEmpty() ||
                 matchingCourseChange != null ||
-                (commonSchedulesByDate[month to day]?.periodCodes?.getOrNull(period - 1)?.isNotBlank() == true)
+                (!useWinterSchedule && commonSchedulesByDate[month to day]?.periodCodes?.getOrNull(period - 1)?.isNotBlank() == true)
 
             val candidateSubjects: List<String> = when {
                 matchingTimetableChanges.isNotEmpty() -> {
@@ -1644,8 +1720,16 @@ class CsvSyncManager(private val context: Context) {
      */
     fun getAllKnownSubjects(): List<String> {
         val set = linkedSetOf<String>()
-        // 1. 基本時間割（前期・後期）に登場する科目
+        // 1. 基本時間割（前期・後期）および 12/11〜1/29 時間割に登場する科目
         (basicClassSchedule + secondTermClassSchedule).forEach { row ->
+            row.periods.forEach { p ->
+                val clean = p.trim()
+                if (clean.isNotBlank() && !clean.matches(Regex("""[A-Za-z][月火水木金土日]\d"""))) {
+                    set.add(clean)
+                }
+            }
+        }
+        winterClassSchedule.forEach { row ->
             row.periods.forEach { p ->
                 val clean = p.trim()
                 if (clean.isNotBlank() && !clean.matches(Regex("""[A-Za-z][月火水木金土日]\d"""))) {
@@ -1669,6 +1753,15 @@ class CsvSyncManager(private val context: Context) {
             set.add(it)
         }
         return set.toList()
+    }
+
+    /**
+     * 12/11〜1/29 の3限特別期間かどうかを判定。
+     */
+    fun isWinterSchedulePeriod(date: LocalDate): Boolean {
+        val m = date.monthValue
+        val d = date.dayOfMonth
+        return (m == 12 && d in 11..31) || (m == 1 && d in 1..29)
     }
 
     /**
@@ -1867,5 +1960,11 @@ class CsvSyncManager(private val context: Context) {
     fun setAdditionalEventsForTesting(list: List<AdditionalEventRow>) {
         this.additionalEvents = list
         this.additionalEventsByDate = list.groupBy { it.month to it.day }
+    }
+
+    @androidx.annotation.VisibleForTesting
+    fun setWinterClassScheduleForTesting(list: List<WinterClassScheduleRow>) {
+        this.winterClassSchedule = list
+        this.winterSchedulesByDate = list.groupBy { it.month to it.day }
     }
 }

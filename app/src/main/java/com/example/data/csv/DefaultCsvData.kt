@@ -160,4 +160,5 @@ source,target
 
     const val SPECIAL_SCHEDULE_CSV = ""
     const val SECOND_TERM_CLASS_CSV = ""
+    const val WINTER_CLASS_SCHEDULE_CSV = ""
 }

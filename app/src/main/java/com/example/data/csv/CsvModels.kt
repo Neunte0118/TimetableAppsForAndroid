@@ -212,6 +212,18 @@ data class SpecialScheduleRow(
 )
 
 /**
+ * 12/11〜1/29 クラス別3限時間割
+ * 日付・クラス, 1組(1限,2限,3限) 〜 9組(1限,2限,3限)
+ */
+data class WinterClassScheduleRow(
+    val dateStr: String,
+    val month: Int,
+    val day: Int,
+    val classId: String,
+    val periods: List<String> // [1限, 2限, 3限]
+)
+
+/**
  * 理科演習L 4科目の識別定義 (物理L, 化学L, 生物L, 地学L)
  */
 enum class ScienceLType(val label: String, val shortName: String, val sortOrder: Int) {
@@ -255,6 +267,7 @@ data class CsvUrlsConfig(
     val subjectMappingUrl: String = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQSizltFHoOWYdi97m2q_x21-XHwaeeMTzbUk0jlWCZRAD-CmsGn9uKZQMe2rHbIxP7_pEekWK84yf9/pub?gid=1612164498&single=true&output=csv",
     val specialScheduleUrl: String = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQSizltFHoOWYdi97m2q_x21-XHwaeeMTzbUk0jlWCZRAD-CmsGn9uKZQMe2rHbIxP7_pEekWK84yf9/pub?gid=2041839281&single=true&output=csv",
     val secondTermClassUrl: String = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQSizltFHoOWYdi97m2q_x21-XHwaeeMTzbUk0jlWCZRAD-CmsGn9uKZQMe2rHbIxP7_pEekWK84yf9/pub?gid=763994660&single=true&output=csv",
+    val winterClassScheduleUrl: String = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQSizltFHoOWYdi97m2q_x21-XHwaeeMTzbUk0jlWCZRAD-CmsGn9uKZQMe2rHbIxP7_pEekWK84yf9/pub?gid=88442133&single=true&output=csv",
     val reportUrl: String = "https://forms.gle/KiiEAds2vtjAmsZ97",
     val timetableChangeUrl: String = "https://docs.google.com/forms/d/e/1FAIpQLSfTOKMLJz896qfq7OKSv7TRwxxJxX4VIqXT4npLcGmqWNyBkg/viewform?usp=preview"
 ) {
@@ -295,5 +308,6 @@ data class CsvSyncStatus(
     val courseChangeCount: Int = 0,
     val examCount: Int = 0,
     val subjectMappingCount: Int = 0,
-    val specialScheduleCount: Int = 0
+    val specialScheduleCount: Int = 0,
+    val winterClassScheduleCount: Int = 0
 )

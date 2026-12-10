@@ -948,4 +948,112 @@ object CsvParser {
         }
         return list
     }
+
+    /**
+     * 12. 12/11〜1/29 クラス別3限時間割のパース
+     * Header Row 1: 日付・クラス ,1組,,,2組,,,3組,,,...
+     * Header Row 2: ,1限,2限 ,3限 ,1限,2限 ,3限 ,...
+     */
+    fun parseWinterClassSchedule(csvText: String): List<WinterClassScheduleRow> {
+        val rows = parseRawCsv(csvText)
+        if (rows.isEmpty()) return emptyList()
+
+        val classTokenRegex = Regex("""^(\d+)組?$""")
+        var classHeaderRowIdx = -1
+        for (r in 0 until minOf(rows.size, 5)) {
+            val row = rows[r]
+            val classMatches = row.count { cell ->
+                val norm = CsvNormalizer.normalizeDigits(cell.trim())
+                norm.contains("組") && classTokenRegex.matches(norm)
+            }
+            if (classMatches >= 1) {
+                classHeaderRowIdx = r
+                break
+            }
+        }
+        if (classHeaderRowIdx < 0) return emptyList()
+
+        val classHeaderRow = rows[classHeaderRowIdx]
+        val dateCol = classHeaderRow.indexOfFirst { col ->
+            val lower = col.lowercase()
+            lower.contains("日付") || lower.contains("date") || lower == "日"
+        }.let { if (it >= 0) it else 0 }
+
+        val classPositions = mutableListOf<Pair<String, Int>>()
+        for (c in classHeaderRow.indices) {
+            if (c == dateCol) continue
+            val norm = CsvNormalizer.normalizeDigits(classHeaderRow[c].trim())
+            if (norm.contains("組") && classTokenRegex.matches(norm)) {
+                val classId = norm.replace("組", "").trim()
+                if (classId.isNotBlank()) {
+                    classPositions.add(classId to c)
+                }
+            }
+        }
+        if (classPositions.isEmpty()) return emptyList()
+
+        val nextRow = rows.getOrNull(classHeaderRowIdx + 1)
+        val hasPeriodSubHeader = nextRow != null && nextRow.any { cell ->
+            val norm = CsvNormalizer.normalizeDigits(cell.trim())
+            norm == "1限" || norm == "2限" || norm == "3限" || norm == "1" || norm == "2" || norm == "3"
+        }
+        val periodHeaderRow = if (hasPeriodSubHeader) nextRow else null
+        val dataStartIdx = if (hasPeriodSubHeader) classHeaderRowIdx + 2 else classHeaderRowIdx + 1
+
+        data class ClassColumns(val classId: String, val p1Col: Int, val p2Col: Int, val p3Col: Int)
+
+        val maxWidth = maxOf(
+            classHeaderRow.size,
+            periodHeaderRow?.size ?: 0
+        )
+
+        val classColumnSpecs = classPositions.mapIndexed { idx, (classId, startCol) ->
+            val nextStartCol = classPositions.getOrNull(idx + 1)?.second
+                ?: maxOf(maxWidth, startCol + 3)
+
+            fun findPeriodCol(periodNum: Int): Int {
+                if (periodHeaderRow != null) {
+                    val found = (startCol until minOf(nextStartCol, periodHeaderRow.size)).firstOrNull { c ->
+                        val norm = CsvNormalizer.normalizeDigits(periodHeaderRow[c].trim())
+                        norm == "${periodNum}限" || norm == "$periodNum"
+                    }
+                    if (found != null) return found
+                }
+                val fallback = startCol + (periodNum - 1)
+                return if (fallback < nextStartCol) fallback else -1
+            }
+
+            ClassColumns(
+                classId = classId,
+                p1Col = findPeriodCol(1),
+                p2Col = findPeriodCol(2),
+                p3Col = findPeriodCol(3)
+            )
+        }
+
+        val list = mutableListOf<WinterClassScheduleRow>()
+        for (r in dataStartIdx until rows.size) {
+            val row = rows[r]
+            if (row.isEmpty()) continue
+            val dateStr = CsvNormalizer.normalizeDate(row.getOrNull(dateCol)?.trim() ?: "")
+            val (m, d) = parseMonthDay(dateStr) ?: continue
+
+            for (spec in classColumnSpecs) {
+                val p1 = if (spec.p1Col >= 0) CsvNormalizer.normalizeSubject(row.getOrNull(spec.p1Col) ?: "") else ""
+                val p2 = if (spec.p2Col >= 0) CsvNormalizer.normalizeSubject(row.getOrNull(spec.p2Col) ?: "") else ""
+                val p3 = if (spec.p3Col >= 0) CsvNormalizer.normalizeSubject(row.getOrNull(spec.p3Col) ?: "") else ""
+
+                list.add(
+                    WinterClassScheduleRow(
+                        dateStr = dateStr,
+                        month = m,
+                        day = d,
+                        classId = spec.classId,
+                        periods = listOf(p1, p2, p3)
+                    )
+                )
+            }
+        }
+        return list
+    }
 }

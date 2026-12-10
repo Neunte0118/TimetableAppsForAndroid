@@ -83,7 +83,7 @@ fun TermsOfServiceContent() {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("2. 禁止事項", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             Text(
-                "利用者は、本アプリの利用にあたり以下の行為を行ってはなりません。\n・本アプリのリバースエンジニアリング、不正な改ざん、またはサーバーや配信元への過度な負荷をかける行為\n・開発者の事前の明示的な承諾のない無断での二次配布や公衆送信\n・法令、公序良俗に反する行為、または開発者が不適切と合理的に判断した行為",
+                "利用者は、本アプリの利用にあたり以下の行為を行ってはなりません。\n・開発者の事前の明示的な承諾のない無断での二次配布や公衆送信\n・法令、公序良俗に反する行為、または開発者が不適切と合理的に判断した行為",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -93,7 +93,7 @@ fun TermsOfServiceContent() {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("3. 免責事項", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             Text(
-                "・本アプリの利用または利用不能により生じた利用者のいかなる損害（遅刻、情報の不一致、端末の不具合等を含む）について、開発者は一切の責任を負いません。\n・時間割・行事・時間割変更等のデータは公開情報・指定スプレッドシート等から取得して提供されますが、その完全性・正確性・最新性を保証するものではありません。急な時間割変更や公式連絡については、学校からの連絡・掲示等を最優先でご確認ください。\n・予告なく機能の改善、仕様変更、サービスの一時中断やアップデートの配信を行う場合があります。",
+                "・本アプリの利用により生じた利用者のいかなる損害（遅刻、情報の不一致、端末の不具合等を含む）について、開発者は一切の責任を負いません。\n・時間割・行事・時間割変更等のデータは公開情報・指定スプレッドシート等から取得して提供されますが、その完全性・正確性・最新性を保証するものではありません。急な時間割変更や公式連絡については、学校からの連絡・掲示等を最優先でご確認ください。\n・予告なく機能の改善、仕様変更、サービスの一時中断やアップデートの配信を行う場合があります。",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -103,7 +103,7 @@ fun TermsOfServiceContent() {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("4. データの取り扱いとプライバシー", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             Text(
-                "・「メモ」や各種設定内容（選択クラス、選択科目・講座、通知設定、文字サイズ、教科カラー配色など）は、利用者の端末内（ローカルストレージ）にのみ安全に保存されます。利用者の個人情報やメモ内容が外部サーバーに送信・収集されることは一切ありません。\n・アプリの品質向上やクラッシュ解析のため、個人を特定しない匿名の統計ログを収集する場合があります。\n・端末の初期化、アプリのアンインストール、またはデータ消去操作を行った場合、保存された「メモ」等のデータは消去されます。重要な情報は本アプリ単体に依存せず、必要に応じて各自で記録・保管してください。",
+                "・「メモ」や各種設定内容（選択クラス、選択科目・講座、通知設定、文字サイズ、教科カラーなど）は、利用者の端末内にのみ安全に保存されます。利用者の個人情報やメモ内容が外部サーバーに送信・収集されることは一切ありません。\n・端末の初期化、アプリのアンインストール、またはデータ消去操作を行った場合、保存された「メモ」等のデータは消去されます。重要な情報は本アプリ単体に依存せず、必要に応じて各自で記録・保管してください。",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -119,7 +119,8 @@ fun TermsOfServiceContent() {
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
-            Text("2026年9月 改訂", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("2026年9月 発効", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("2026年12月10日 改訂", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -2073,6 +2074,7 @@ fun DeveloperMenuDialog(
     var subjectMappingUrl by remember(initialConfig) { mutableStateOf(initialConfig.subjectMappingUrl) }
     var specialScheduleUrl by remember(initialConfig) { mutableStateOf(initialConfig.specialScheduleUrl) }
     var secondTermClassUrl by remember(initialConfig) { mutableStateOf(initialConfig.secondTermClassUrl) }
+    var winterClassScheduleUrl by remember(initialConfig) { mutableStateOf(initialConfig.winterClassScheduleUrl) }
     var reportUrl by remember(initialConfig) { mutableStateOf(initialConfig.reportUrl) }
     var timetableChangeUrl by remember(initialConfig) { mutableStateOf(initialConfig.timetableChangeUrl) }
 
@@ -2203,6 +2205,7 @@ fun DeveloperMenuDialog(
                                         subjectMappingUrl = def.subjectMappingUrl
                                         specialScheduleUrl = def.specialScheduleUrl
                                         secondTermClassUrl = def.secondTermClassUrl
+                                        winterClassScheduleUrl = def.winterClassScheduleUrl
                                         reportUrl = def.reportUrl
                                         timetableChangeUrl = def.timetableChangeUrl
                                         onResetToDefaultUrls()
@@ -2230,6 +2233,7 @@ fun DeveloperMenuDialog(
                                         subjectMappingUrl = ""
                                         specialScheduleUrl = ""
                                         secondTermClassUrl = ""
+                                        winterClassScheduleUrl = ""
                                     },
                                     contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
                                 ) {
@@ -2369,6 +2373,16 @@ fun DeveloperMenuDialog(
                                 modifier = Modifier.fillMaxWidth().testTag("input_second_term_class_url")
                             )
 
+                            // 13. 12/11〜1/29 クラス別3限時間割 CSV URL
+                            OutlinedTextField(
+                                value = winterClassScheduleUrl,
+                                onValueChange = { winterClassScheduleUrl = it },
+                                label = { Text("13. 12/11〜1/29クラス別3限時間割 CSV URL", fontSize = 11.sp) },
+                                singleLine = true,
+                                textStyle = LocalTextStyle.current.copy(fontSize = 11.sp),
+                                modifier = Modifier.fillMaxWidth().testTag("input_winter_class_schedule_url")
+                            )
+
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
                             Text("【外部リンク設定】", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
@@ -2424,6 +2438,7 @@ fun DeveloperMenuDialog(
                                     Text("・予定データ: ${syncStatus.commonCount}件", fontSize = 11.5.sp)
                                     Text("・クラスデータ(前期): ${syncStatus.basicCount}件", fontSize = 11.5.sp)
                                     Text("・クラスデータ(後期): ${syncStatus.secondTermCount}件", fontSize = 11.5.sp)
+                                    Text("・12/11〜1/29時間割データ: ${syncStatus.winterClassScheduleCount}件", fontSize = 11.5.sp)
                                     Text("・特別時程データ: ${syncStatus.specialScheduleCount}件", fontSize = 11.5.sp)
                                     Text("・選択科目データ: ${syncStatus.electiveCount}件", fontSize = 11.5.sp)
                                     Text("・行事予定データ: ${syncStatus.eventCount}件", fontSize = 11.5.sp)
@@ -2496,6 +2511,7 @@ fun DeveloperMenuDialog(
                                 subjectMappingUrl = subjectMappingUrl,
                                 specialScheduleUrl = specialScheduleUrl,
                                 secondTermClassUrl = secondTermClassUrl,
+                                winterClassScheduleUrl = winterClassScheduleUrl,
                                 reportUrl = reportUrl,
                                 timetableChangeUrl = timetableChangeUrl
                             )

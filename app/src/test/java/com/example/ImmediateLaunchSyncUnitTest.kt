@@ -94,7 +94,8 @@ class ImmediateLaunchSyncUnitTest {
                 examScheduleUrl = emptyUrl,
                 subjectMappingUrl = emptyUrl,
                 specialScheduleUrl = emptyUrl,
-                secondTermClassUrl = emptyUrl
+                secondTermClassUrl = emptyUrl,
+                winterClassScheduleUrl = emptyUrl
             )
         )
 
